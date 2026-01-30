@@ -1,0 +1,52 @@
+services:
+  # Servizio Apache + PHP
+  web:
+    build:
+      context: ./apache-php
+      dockerfile: Dockerfile
+      # args:
+      # Configurazione proxy opzionale
+      # Decommentare e configurare se necessario:
+      # PROXY_HOST: "host.docker.internal"  # o l'IP della macchina host
+      # PROXY_PORT: "8888"                  # porta del proxy
+    container_name: negozio_web
+    ports:
+      - "9080:80"
+      - "9443:443"
+    volumes:
+      - ./www:/var/www/html
+      - ./apache-config:/etc/apache2/sites-available
+    networks:
+      - lamp_network
+    depends_on:
+      - database
+    environment:
+      - APACHE_DOCUMENT_ROOT=/var/www/html
+
+  # Servizio MariaDB
+  database:
+    image: mariadb:10.11
+    container_name: negozio_db
+    restart: always
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db-init:/docker-entrypoint-initdb.d
+    networks:
+      - lamp_network
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: negozio_db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: userpassword
+
+# Definizione della rete personalizzata
+networks:
+  lamp_network:
+    driver: bridge
+
+# Volumi persistenti
+volumes:
+  db_data:
+    driver: local
